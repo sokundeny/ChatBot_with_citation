@@ -10,9 +10,15 @@ using its `quantum-physics` configuration and `train` split.
 ```text
 scripts/
   ingest.py                           # Download, filter, clean and save papers
+  preprocess.py                       # Split papers into chunks and tokenize them
+  index_tfidf.py                      # TF-IDF index and search
+  index_bm25.py                       # BM25 index and search
+  index_dense.py                      # Dense (embedding) index and search
 data/
   physics-quant-ph.jsonl               # Saved papers: one JSON object per line
   physics-quant-ph.progress.json       # Resume progress and processing counts
+  physics-quant-ph.chunks.jsonl        # Chunks made by preprocess.py
+  dense_index.npz                      # Chunk vectors and citation metadata
 requirements.txt                      # Python dependencies
 ```
 
@@ -42,6 +48,40 @@ Internet access to Hugging Face is required. Default output paths are relative t
 the project folder, regardless of where the script is launched. A custom
 `--output` path is relative to your current terminal directory.
 
+## Dense search
+
+TF-IDF and BM25 match words; dense search matches meaning. Each chunk is turned into
+a vector by an embedding model, and a query returns the chunks whose vectors are
+closest to its own (cosine similarity).
+
+```powershell
+python scripts/preprocess.py                # papers -> chunks
+python scripts/index_dense.py --build       # chunks -> vectors (slow without a GPU)
+python scripts/index_dense.py --query "how does noise destroy quantum states?"
+```
+
+The default model is
+[BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), downloaded on
+first use. Choose another sentence-transformers model with `--build --model NAME`; the
+index remembers it. Rebuild the index whenever the chunks file changes. If a build is
+stopped, run the same command again to continue where it left off.
+
+From Python, results have the same keys as the TF-IDF and BM25 searches:
+
+```python
+from index_dense import DenseIndex
+
+index = DenseIndex()
+index.load("data/dense_index.npz")
+hits = index.search("how does noise destroy quantum states?", top_k=5)
+```
+
+Pass the raw question, not stemmed tokens. Every chunk gets a score, so dense search
+returns `top_k` results even for an off-topic question. Dense, BM25 and TF-IDF scores
+are on different scales and cannot be compared or added directly.
+
+Run the tests with `python -m pytest tests` (install `pytest` first). They need no model download.
+
 ## Category filtering
 
 `primary_category` is a paper's main subject. `arxiv_categories` contains its
@@ -70,8 +110,8 @@ output filename; `all` uses `data/physics.jsonl`.
 6. Append accepted papers to UTF-8 JSONL and save progress every 100 scanned records.
 
 Cleaning preserves case, punctuation, equations and scientific symbols. It does
-not check factual quality or detect near-duplicate papers. Full text, sections,
-chunking, tokenization and embeddings are not included yet.
+not check factual quality or detect near-duplicate papers. Chunking and tokenization
+happen later in `preprocess.py`, and embeddings in `index_dense.py`.
 
 ## Saved fields
 
