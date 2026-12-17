@@ -14,10 +14,22 @@ scripts/
   index_tfidf.py                      # TF-IDF index and search
   index_bm25.py                       # BM25 index and search
   index_dense.py                      # Dense (embedding) index and search
+backend/app/
+  main.py                             # Web server (FastAPI)
+  config.py                           # File locations, LLM providers, API keys
+  schemas.py                          # What the page may send to the API
+  cli.py                              # Chat in the terminal
+  api/routes.py                       # /api/chat and /api/providers
+  services/hybrid_search.py           # BM25 and dense search combined
+  services/chatbot.py                 # Prompt, chat history and citation check
+  services/llm.py                     # Connection to Gemini and Groq
+frontend/                             # Chatbot page (Vue)
+tests/                                # Automatic tests
 data/
   physics-quant-ph.jsonl               # Saved papers: one JSON object per line
   physics-quant-ph.progress.json       # Resume progress and processing counts
   physics-quant-ph.chunks.jsonl        # Chunks made by preprocess.py
+  bm25_index.json                      # BM25 index and citation metadata
   dense_index.npz                      # Chunk vectors and citation metadata
 requirements.txt                      # Python dependencies
 ```
@@ -81,6 +93,69 @@ returns `top_k` results even for an off-topic question. Dense, BM25 and TF-IDF s
 are on different scales and cannot be compared or added directly.
 
 Run the tests with `python -m pytest tests` (install `pytest` first). They need no model download.
+
+## Hybrid search
+
+BM25 is good at exact terms ("Kraus operators"); dense search is good at questions worded
+differently from the papers. Hybrid search runs both and combines them with Reciprocal Rank
+Fusion: each chunk scores `1 / (60 + rank)` in each result list, and the scores are added.
+Only ranks are used, so the different score scales do not matter.
+
+```powershell
+python scripts/index_bm25.py --build
+python scripts/index_dense.py --build
+cd backend
+python -m app.services.hybrid_search --query "how does noise destroy entanglement?"
+```
+
+Build both indexes from the same chunks file. `--bm25-weight` and `--dense-weight` make one
+search count more than the other; 0 turns it off.
+
+## Chatbot
+
+The chatbot gives the best passages from hybrid search to an LLM, which answers using only
+those passages and cites them as `[1]`, `[2]`. The LLM is an online service with a free tier:
+
+| Provider | Create a key | Line in `.env` |
+| --- | --- | --- |
+| Google Gemini (default) | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY=your-key` |
+| Groq | <https://console.groq.com/keys> | `GROQ_API_KEY=your-key` |
+
+Copy `.env.example` to `.env` and put your key in `.env`. Git ignores `.env`; never commit or
+share a key. Then run:
+
+```powershell
+copy .env.example .env      # only once, then edit .env
+cd backend
+python -m app.cli
+python -m app.cli --question "What destroys entanglement?"
+python -m app.cli --provider groq
+```
+
+Your questions and the passages are sent to the provider. Google uses free-tier content to
+improve its products, so do not type private information. Free tiers limit how many questions
+you can ask per minute and per day. Models change over time; choose another with `--model NAME`.
+
+The program checks that every cited number is a passage the LLM was given, and warns if not.
+It cannot check that the passage really supports the statement, so read the source before
+relying on an answer.
+
+## Web page
+
+The page is built with Vue and needs [Node.js](https://nodejs.org) 22.12 or newer. Add the API
+key to `.env` first (see above).
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn app.main:app --app-dir backend
+```
+
+Open <http://localhost:8000>. Click a number in an answer to read the passage behind it. Only
+your own computer can open the page. To change the page, keep the server running, run
+`npm run dev` in `frontend`, and open the address it prints; edits show up at once.
 
 ## Category filtering
 
