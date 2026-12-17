@@ -113,6 +113,10 @@ Cleaning preserves case, punctuation, equations and scientific symbols. It does
 not check factual quality or detect near-duplicate papers. Chunking and tokenization
 happen later in `preprocess.py`, and embeddings in `index_dense.py`.
 
+`preprocess.py` also drops chunks that hold only references or acknowledgements, because
+they match many queries without answering them. A chunk that also has a real passage of 40
+or more words is kept whole. The remaining chunks keep their numbers, so there can be gaps.
+
 ## Saved fields
 
 | Field | Meaning |

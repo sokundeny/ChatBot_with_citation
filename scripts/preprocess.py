@@ -8,6 +8,9 @@ Each paper becomes:
     chunk 1, 2...  the full text, packed into chunks of whole sentences (at most 200 words);
                    each chunk repeats the last sentences (up to 40 words) of the one before
 
+Chunks that hold only references or acknowledgements are dropped. The other chunks keep their
+numbers, so a paper's chunk numbers can have gaps.
+
 Each chunk keeps its raw text (for dense search and citations) and its tokens
 (for TF-IDF and BM25).
 
@@ -31,6 +34,27 @@ OVERLAP = 40      # maximum words of whole sentences repeated from the previous 
 # Words ending with "." that usually do not end a sentence ("Fig. 2", "et al. Smith", "Phys. Rev.").
 ABBREVIATIONS = {"fig", "figs", "eq", "eqs", "ref", "refs", "sec", "al", "vs", "cf", "dr", "prof",
                  "phys", "rev", "lett", "vol", "no", "nucl", "math", "opt", "appl", "mod", "sci", "proc"}
+
+# A chunk with fewer useful words than this, next to references or acknowledgements, is dropped.
+# It equals OVERLAP, because that many words can just be repeated from the previous chunk.
+MIN_USEFUL_WORDS = 40
+REFERENCE_WINDOW = 25  # references are looked for in pieces of this many words
+
+# Signs of a reference list: years, journals and publishers, numbered entries ("[8] G. Chen"), and the
+# initials of authors ("P. W. Shor").
+SOURCE_SIGN = re.compile(
+    r"\b(?:18|19|20)\d\d[a-z]?\b|arXiv|quant-ph|\bet al\b|\[\d+\] (?=[A-Z]\.)"
+    r"|\b(?:Phys|Rev|Lett|Nucl|Proc|Opt|Commun|Ann|Sci|Vol|eds?|pp)\b\.?"
+    r"|\b(?:Nature|Science|Springer|Press|Physica|Wiley|Proceedings|Journal)\b")
+INITIAL = re.compile(r"\b[A-Z]\.")
+
+ACKNOWLEDGEMENT_HEADING = re.compile(r"\backnowledge?ments?\b", re.IGNORECASE)
+THANKS = re.compile(
+    r"\bthank(?:s|ful)?\b(?! to the\b)|\b(?:grateful|gratitude|indebted)\b"
+    r"|\backnowledges?\b.*\b(?:support|funding|discussions?|hospitality|collaboration|grants?)\b"
+    r"|\b(?:supported|funded|financed)\b.*\b(?:grants?|foundation|council|contract|fellowship|ministry|agency"
+    r"|programme?|projects?)\b",
+    re.IGNORECASE)
 
 GREEK_CHARACTER = r"[Ͱ-Ͽ]"  # the Greek block of Unicode
 
@@ -243,6 +267,60 @@ def split_into_chunks(text, size=CHUNK_SIZE, overlap=OVERLAP):
     return [" ".join(word for sentence in chunk for word in sentence) for chunk in chunks]
 
 
+def is_thanks(sentence):
+    """True for sentences like "We thank J. Smith" or "This work was supported by NSF grant 123"."""
+    return THANKS.search(sentence) is not None
+
+
+def remove_acknowledgements(text):
+    """Remove an acknowledgements section, and single sentences that thank people or funders."""
+    kept = []
+    in_section = False
+    sentences = split_sentences(text)
+    for position, sentence in enumerate(sentences):
+        if re.search(r"\b(?:appendix|introduction)\b", sentence, re.IGNORECASE):
+            in_section = False
+        heading = ACKNOWLEDGEMENT_HEADING.search(sentence)
+        # A table of contents also says "Acknowledgements", but nobody is thanked right after it.
+        if heading and is_thanks(" ".join([sentence[heading.end():]] + sentences[position + 1:position + 2])):
+            kept.append(sentence[:heading.start()])
+            in_section = True
+        elif not in_section and not is_thanks(sentence):
+            kept.append(sentence)
+    return " ".join(kept)
+
+
+def looks_like_references(piece):
+    """True if a short piece of text is full of years, journals and author initials."""
+    source_signs = len(SOURCE_SIGN.findall(piece))
+    # Normal text can cite one year or name one person; a reference list is full of them.
+    return source_signs > 0 and source_signs + len(INITIAL.findall(piece)) >= 3
+
+
+def longest_passage(text):
+    """Count the words of the longest passage that is not interrupted by references.
+
+    Long paper titles inside a reference list look like normal text, but they are short.
+    """
+    words = text.split()
+    longest = current = 0
+    for start in range(0, len(words), REFERENCE_WINDOW):
+        window = words[start:start + REFERENCE_WINDOW]
+        current = 0 if looks_like_references(" ".join(window)) else current + len(window)
+        longest = max(longest, current)
+    return longest
+
+
+def is_junk(text):
+    """True if a chunk is only references or acknowledgements.
+
+    Chunks that also hold real content, such as the end of a conclusion, are kept whole.
+    """
+    longest = longest_passage(remove_acknowledgements(text))
+    is_clean = longest == len(text.split())  # a short chunk without any junk in it
+    return longest < MIN_USEFUL_WORDS and not is_clean
+
+
 def make_chunks(paper, size=CHUNK_SIZE, overlap=OVERLAP):
     """Turn one paper into chunk records: chunk 0 = title + abstract, then chunks of the full text."""
     full_text = remove_abstract_copy(paper["abstract"], paper.get("full_text") or "")
@@ -255,6 +333,8 @@ def make_chunks(paper, size=CHUNK_SIZE, overlap=OVERLAP):
     for index, text in enumerate(pieces):
         tokens = tokenize(text)
         if not tokens:  # PDF junk such as rows of dots: nothing to search
+            continue
+        if index > 0 and is_junk(text):  # chunk 0 is the title and abstract: always kept
             continue
         chunks.append({
             "chunk_id": f"{paper['paper_id']}#{index}",
