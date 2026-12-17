@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import heapq
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -305,6 +306,8 @@ def build_and_save(indexer: DenseIndexer, chunks_path: Path, index_path: Path):
 
 
 def main():
+    # Windows cannot print symbols like "ρ" to a file or pipe without this
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Dense (embedding) index and semantic search over paper chunks.")
     parser.add_argument("--chunks", type=Path, default=DEFAULT_CHUNKS, help="Path to preprocessed chunks JSONL")
     parser.add_argument("--index", type=Path, default=DEFAULT_INDEX, help="Path to dense index .npz")
