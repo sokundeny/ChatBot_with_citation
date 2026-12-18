@@ -12,7 +12,7 @@ const open = ref(new Set())
 const sources = computed(() => props.message.sources)
 const status = computed(() => (props.message.passages ? 'Reading the passages…' : 'Searching the papers…'))
 const uncited = computed(
-  () => props.message.done && !sources.value.length && !props.message.text.includes('could not find this'),
+  () => props.message.done && props.message.needsSources && !sources.value.length,
 )
 
 function toggle(number) {

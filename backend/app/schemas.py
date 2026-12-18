@@ -15,3 +15,8 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2_000, pattern=r"\S")
     history: list[Message] = Field(default=[], max_length=20)  # the page remembers the chat, not the server
     provider: Literal[*PROVIDERS] = DEFAULT_PROVIDER
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2_000, pattern=r"\S")
+    top_k: int = Field(default=10, ge=1, le=50)

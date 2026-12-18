@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
 
 def create_app(searcher=None, make_llm=OnlineLLM, page_folder: Path = PAGE_FOLDER) -> FastAPI:
     """Tests pass their own searcher and LLM; the real ones are used by default."""
-    app = FastAPI(title="Quantum paper chatbot", lifespan=lifespan)
+    app = FastAPI(title="ChatCite", lifespan=lifespan)
     app.state.searcher = searcher
     app.state.make_llm = make_llm
     app.include_router(router)

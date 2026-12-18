@@ -65,3 +65,13 @@ def test_providers_never_expose_the_key(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "secret-key")
     response = make_client(tmp_path).get("/api/providers")
     assert response.json()[0]["ready"] is True and "secret-key" not in response.text
+
+
+def test_search_returns_passages_without_the_llm(tmp_path):
+    def no_llm(provider):
+        raise AssertionError("search must not use the LLM")
+
+    response = make_client(tmp_path, no_llm).post("/api/search", json={"query": " noise ", "top_k": 3})
+    assert response.status_code == 200
+    assert response.json() == [{"chunk_id": "p1#0", "title": "Title", "text": "About noise"}]
+    assert make_client(tmp_path).post("/api/search", json={"query": " "}).status_code == 422

@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from app.config import read_api_key
-from app.services.chatbot import NOT_FOUND, Chatbot, cited_numbers
+from app.services.chatbot import INTRO, NOT_FOUND, Chatbot, cited_numbers
 from app.services import llm
 from app.services.llm import LLMError, OnlineLLM
 
@@ -66,6 +66,12 @@ def test_no_passages_does_not_ask_the_llm():
     llm = FakeLLM()
     result = Chatbot(FakeSearcher([]), llm).ask("Why?")
     assert result["answer"] == NOT_FOUND and llm.calls == []
+    assert result["needs_sources"] is False
+
+
+def test_greeting_needs_no_sources():
+    assert Chatbot(FakeSearcher(), FakeLLM(INTRO)).ask("hello who are you")["needs_sources"] is False
+    assert Chatbot(FakeSearcher(), FakeLLM("Noise [1].")).ask("Why?")["needs_sources"] is True
 
 
 def test_follow_up_question_is_rewritten_for_search():

@@ -1,9 +1,78 @@
-# Quantum Physics Paper Corpus
+# ChatCite
 
-This project prepares a collection of quantum physics paper titles and abstracts
+ChatCite answers questions about quantum physics papers and cites the passages it
+used. This project prepares a collection of quantum physics paper titles and abstracts
 for information retrieval. Data comes from
 [konsman/physics-corpus](https://huggingface.co/datasets/konsman/physics-corpus),
 using its `quantum-physics` configuration and `train` split.
+
+## Quick start (run it on a new computer)
+
+You need [Python](https://www.python.org) 3.10+, [Node.js](https://nodejs.org) 22.12+, Git,
+internet access, and a free LLM key (see [Chatbot](#chatbot)). Run every command in PowerShell
+from the project folder.
+
+**1. Get the code and install the Python packages** (about 5–10 minutes; PyTorch is large):
+
+```powershell
+git clone https://github.com/sokundeny/ChatBot_with_citation.git
+cd ChatBot_with_citation
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+```
+
+Run `.venv\Scripts\activate` again in every new terminal before using `python`.
+
+**2. Add your API key.** Copy the example file, then open `.env` and fill in at least one key:
+
+```powershell
+copy .env.example .env
+notepad .env
+```
+
+**3. Build the data and indexes.** The `data` folder is not in Git, so each computer builds it
+once:
+
+```powershell
+python scripts/ingest.py --limit 1000      # download papers (a few minutes)
+python scripts/preprocess.py               # papers -> chunks
+python scripts/index_bm25.py --build       # BM25 index (about 1 minute)
+python scripts/index_dense.py --build      # vectors (about 45 minutes on a laptop CPU)
+```
+
+To skip this step, copy a finished `data` folder from someone who already built it into the
+project folder.
+
+**4. Build the page and start the server:**
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn app.main:app --app-dir backend
+```
+
+Open <http://localhost:8000> when the terminal shows `Application startup complete`. Use the
+**Chat | Search** switch at the top right: **Chat** gives cited answers from the LLM (choose
+Gemini or Groq next to the input bar), **Search** lists the best passages without using the LLM.
+Press `Ctrl+C` in the terminal to stop the server.
+
+**Next time**, only start the server:
+
+```powershell
+.venv\Scripts\activate
+python -m uvicorn app.main:app --app-dir backend
+```
+
+| Problem | Fix |
+| --- | --- |
+| `No API key for gemini` | Add the key to `.env`, then restart the server |
+| `FileNotFoundError` for `data/...` | Run step 3 |
+| `The page is not built yet` | Run step 4's `npm` commands |
+| `error 503` / `high demand` | Google's servers are busy; wait, or switch to Groq |
+| `error 429` / `free limit reached` | Free-tier limit; wait a minute, or switch provider |
 
 ## Project structure
 
@@ -18,11 +87,10 @@ backend/app/
   main.py                             # Web server (FastAPI)
   config.py                           # File locations, LLM providers, API keys
   schemas.py                          # What the page may send to the API
-  cli.py                              # Chat in the terminal
-  api/routes.py                       # /api/chat and /api/providers
+  api/routes.py                       # /api/chat, /api/search and /api/providers
   services/hybrid_search.py           # BM25 and dense search combined
   services/chatbot.py                 # Prompt, chat history and citation check
-  services/llm.py                     # Connection to Gemini and Groq
+  services/llm.py                     # Gemini and Groq through LangChain
 frontend/                             # Chatbot page (Vue)
 tests/                                # Automatic tests
 data/
@@ -122,19 +190,15 @@ those passages and cites them as `[1]`, `[2]`. The LLM is an online service with
 | Groq | <https://console.groq.com/keys> | `GROQ_API_KEY=your-key` |
 
 Copy `.env.example` to `.env` and put your key in `.env`. Git ignores `.env`; never commit or
-share a key. Then run:
+share a key (`copy .env.example .env`, then edit `.env`). Then start the web page (below).
 
-```powershell
-copy .env.example .env      # only once, then edit .env
-cd backend
-python -m app.cli
-python -m app.cli --question "What destroys entanglement?"
-python -m app.cli --provider groq
-```
+The LLM is called through [LangChain](https://python.langchain.com)'s `ChatOpenAI`: both
+providers accept OpenAI-style requests, so only the address, key and model differ
+(see `PROVIDERS` in `backend/app/config.py`).
 
 Your questions and the passages are sent to the provider. Google uses free-tier content to
 improve its products, so do not type private information. Free tiers limit how many questions
-you can ask per minute and per day. Models change over time; choose another with `--model NAME`.
+you can ask per minute and per day. Models change over time; change the model in `config.py`.
 
 The program checks that every cited number is a passage the LLM was given, and warns if not.
 It cannot check that the passage really supports the statement, so read the source before
@@ -153,8 +217,11 @@ cd ..
 python -m uvicorn app.main:app --app-dir backend
 ```
 
-Open <http://localhost:8000>. Click a number in an answer to read the passage behind it. Only
-your own computer can open the page. To change the page, keep the server running, run
+Open <http://localhost:8000>. Click a number in an answer to read the passage behind it. The
+**Chat | Search** switch at the top right changes mode: Search shows the best passages from
+hybrid search, with each one's BM25 and dense rank, without calling the LLM. The chat remembers
+the last 3 questions and answers, so follow-ups like "how is it measured?" work; reloading the
+page or **New chat** clears it. Only your own computer can open the page. To change the page, keep the server running, run
 `npm run dev` in `frontend`, and open the address it prints; edits show up at once.
 
 ## Category filtering
