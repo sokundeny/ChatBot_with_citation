@@ -1,0 +1,20 @@
+{
+  "name": "chatcite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "katex": "^0.18.10",
+    "marked": "^18.4.2",
+    "marked-katex-extension": "^5.1.13",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,18 +1,104 @@
-# Quantum Physics Paper Corpus
+# ChatCite
 
-This project prepares a collection of quantum physics paper titles and abstracts
+ChatCite answers questions about quantum physics papers and cites the passages it
+used. This project prepares a collection of quantum physics paper titles and abstracts
 for information retrieval. Data comes from
 [konsman/physics-corpus](https://huggingface.co/datasets/konsman/physics-corpus),
 using its `quantum-physics` configuration and `train` split.
+
+## Quick start (run it on a new computer)
+
+You need [Python](https://www.python.org) 3.10+, [Node.js](https://nodejs.org) 22.12+, Git,
+internet access, and a free LLM key (see [Chatbot](#chatbot)). Run every command in PowerShell
+from the project folder.
+
+**1. Get the code and install the Python packages** (about 5–10 minutes; PyTorch is large):
+
+```powershell
+git clone https://github.com/sokundeny/ChatBot_with_citation.git
+cd ChatBot_with_citation
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+```
+
+Run `.venv\Scripts\activate` again in every new terminal before using `python`.
+
+**2. Add your API key.** Copy the example file, then open `.env` and fill in at least one key:
+
+```powershell
+copy .env.example .env
+notepad .env
+```
+
+**3. Build the data and indexes.** The `data` folder is not in Git, so each computer builds it
+once:
+
+```powershell
+python scripts/ingest.py --limit 1000      # download papers (a few minutes)
+python scripts/preprocess.py               # papers -> chunks
+python scripts/index_bm25.py --build       # BM25 index (about 1 minute)
+python scripts/index_dense.py --build      # vectors (about 45 minutes on a laptop CPU)
+```
+
+To skip this step, copy a finished `data` folder from someone who already built it into the
+project folder.
+
+**4. Build the page and start the server:**
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn app.main:app --app-dir backend
+```
+
+Open <http://localhost:8000> when the terminal shows `Application startup complete`. Use the
+**Chat | Search** switch at the top right: **Chat** gives cited answers from the LLM (choose
+Gemini or Groq next to the input bar), **Search** lists the best passages without using the LLM.
+Press `Ctrl+C` in the terminal to stop the server.
+
+**Next time**, only start the server:
+
+```powershell
+.venv\Scripts\activate
+python -m uvicorn app.main:app --app-dir backend
+```
+
+| Problem | Fix |
+| --- | --- |
+| `No API key for gemini` | Add the key to `.env`, then restart the server |
+| `FileNotFoundError` for `data/...` | Run step 3 |
+| `The page is not built yet` | Run step 4's `npm` commands |
+| `error 503` / `high demand` | Google's servers are busy; wait, or switch to Groq |
+| `error 429` / `free limit reached` | Free-tier limit; wait a minute, or switch provider |
 
 ## Project structure
 
 ```text
 scripts/
   ingest.py                           # Download, filter, clean and save papers
+  preprocess.py                       # Split papers into chunks and tokenize them
+  index_tfidf.py                      # TF-IDF index and search
+  index_bm25.py                       # BM25 index and search
+  index_dense.py                      # Dense (embedding) index and search
+backend/app/
+  main.py                             # Web server (FastAPI)
+  config.py                           # File locations, LLM providers, API keys
+  schemas.py                          # What the page may send to the API
+  api/routes.py                       # /api/chat, /api/search and /api/providers
+  services/hybrid_search.py           # BM25 and dense search combined
+  services/chatbot.py                 # Prompt, chat history and citation check
+  services/llm.py                     # Gemini and Groq through LangChain
+frontend/                             # Chatbot page (Vue)
+tests/                                # Automatic tests
 data/
   physics-quant-ph.jsonl               # Saved papers: one JSON object per line
   physics-quant-ph.progress.json       # Resume progress and processing counts
+  physics-quant-ph.chunks.jsonl        # Chunks made by preprocess.py
+  bm25_index.json                      # BM25 index and citation metadata
+  dense_index.npz                      # Chunk vectors and citation metadata
 requirements.txt                      # Python dependencies
 ```
 
@@ -42,6 +128,102 @@ Internet access to Hugging Face is required. Default output paths are relative t
 the project folder, regardless of where the script is launched. A custom
 `--output` path is relative to your current terminal directory.
 
+## Dense search
+
+TF-IDF and BM25 match words; dense search matches meaning. Each chunk is turned into
+a vector by an embedding model, and a query returns the chunks whose vectors are
+closest to its own (cosine similarity).
+
+```powershell
+python scripts/preprocess.py                # papers -> chunks
+python scripts/index_dense.py --build       # chunks -> vectors (slow without a GPU)
+python scripts/index_dense.py --query "how does noise destroy quantum states?"
+```
+
+The default model is
+[BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), downloaded on
+first use. Choose another sentence-transformers model with `--build --model NAME`; the
+index remembers it. Rebuild the index whenever the chunks file changes. If a build is
+stopped, run the same command again to continue where it left off.
+
+From Python, results have the same keys as the TF-IDF and BM25 searches:
+
+```python
+from index_dense import DenseIndex
+
+index = DenseIndex()
+index.load("data/dense_index.npz")
+hits = index.search("how does noise destroy quantum states?", top_k=5)
+```
+
+Pass the raw question, not stemmed tokens. Every chunk gets a score, so dense search
+returns `top_k` results even for an off-topic question. Dense, BM25 and TF-IDF scores
+are on different scales and cannot be compared or added directly.
+
+Run the tests with `python -m pytest tests` (install `pytest` first). They need no model download.
+
+## Hybrid search
+
+BM25 is good at exact terms ("Kraus operators"); dense search is good at questions worded
+differently from the papers. Hybrid search runs both and combines them with Reciprocal Rank
+Fusion: each chunk scores `1 / (60 + rank)` in each result list, and the scores are added.
+Only ranks are used, so the different score scales do not matter.
+
+```powershell
+python scripts/index_bm25.py --build
+python scripts/index_dense.py --build
+cd backend
+python -m app.services.hybrid_search --query "how does noise destroy entanglement?"
+```
+
+Build both indexes from the same chunks file. `--bm25-weight` and `--dense-weight` make one
+search count more than the other; 0 turns it off.
+
+## Chatbot
+
+The chatbot gives the best passages from hybrid search to an LLM, which answers using only
+those passages and cites them as `[1]`, `[2]`. The LLM is an online service with a free tier:
+
+| Provider | Create a key | Line in `.env` |
+| --- | --- | --- |
+| Google Gemini (default) | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY=your-key` |
+| Groq | <https://console.groq.com/keys> | `GROQ_API_KEY=your-key` |
+
+Copy `.env.example` to `.env` and put your key in `.env`. Git ignores `.env`; never commit or
+share a key (`copy .env.example .env`, then edit `.env`). Then start the web page (below).
+
+The LLM is called through [LangChain](https://python.langchain.com)'s `ChatOpenAI`: both
+providers accept OpenAI-style requests, so only the address, key and model differ
+(see `PROVIDERS` in `backend/app/config.py`).
+
+Your questions and the passages are sent to the provider. Google uses free-tier content to
+improve its products, so do not type private information. Free tiers limit how many questions
+you can ask per minute and per day. Models change over time; change the model in `config.py`.
+
+The program checks that every cited number is a passage the LLM was given, and warns if not.
+It cannot check that the passage really supports the statement, so read the source before
+relying on an answer.
+
+## Web page
+
+The page is built with Vue and needs [Node.js](https://nodejs.org) 22.12 or newer. Add the API
+key to `.env` first (see above).
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn app.main:app --app-dir backend
+```
+
+Open <http://localhost:8000>. Click a number in an answer to read the passage behind it. The
+**Chat | Search** switch at the top right changes mode: Search shows the best passages from
+hybrid search, with each one's BM25 and dense rank, without calling the LLM. The chat remembers
+the last 3 questions and answers, so follow-ups like "how is it measured?" work; reloading the
+page or **New chat** clears it. Only your own computer can open the page. To change the page, keep the server running, run
+`npm run dev` in `frontend`, and open the address it prints; edits show up at once.
+
 ## Category filtering
 
 `primary_category` is a paper's main subject. `arxiv_categories` contains its
@@ -70,8 +252,12 @@ output filename; `all` uses `data/physics.jsonl`.
 6. Append accepted papers to UTF-8 JSONL and save progress every 100 scanned records.
 
 Cleaning preserves case, punctuation, equations and scientific symbols. It does
-not check factual quality or detect near-duplicate papers. Full text, sections,
-chunking, tokenization and embeddings are not included yet.
+not check factual quality or detect near-duplicate papers. Chunking and tokenization
+happen later in `preprocess.py`, and embeddings in `index_dense.py`.
+
+`preprocess.py` also drops chunks that hold only references or acknowledgements, because
+they match many queries without answering them. A chunk that also has a real passage of 40
+or more words is kept whole. The remaining chunks keep their numbers, so there can be gaps.
 
 ## Saved fields
 

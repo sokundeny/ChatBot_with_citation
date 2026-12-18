@@ -333,6 +333,8 @@ def format_search_results(results, query: str):
 
 
 def main():
+    # Windows cannot print symbols like "ρ" to a file or pipe without this
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--chunks", type=Path, default=DEFAULT_CHUNKS, help="Path to preprocessed chunks JSONL")
     parser.add_argument("--index", type=Path, default=DEFAULT_INDEX, help="Path to TF-IDF index JSON")
