@@ -11,16 +11,24 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router
-from .config import PAGE_FOLDER
-from .services.hybrid_search import HybridSearcher
+from .config import PAGE_FOLDER, search_backend
 from .services.llm import OnlineLLM
+
+
+def make_searcher():
+    """SEARCH_BACKEND in .env chooses where the indexes are: "files" (default) or "qdrant"."""
+    if search_backend() == "qdrant":
+        from .services.qdrant_search import QdrantSearcher
+        return QdrantSearcher.from_settings()
+    from .services.hybrid_search import HybridSearcher
+    return HybridSearcher.from_files()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load the indexes and the embedding model once, before the first question."""
     if app.state.searcher is None:
-        app.state.searcher = HybridSearcher.from_files()
+        app.state.searcher = make_searcher()
         app.state.searcher.search("warm up", top_k=1)
     yield
 

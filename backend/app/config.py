@@ -1,4 +1,4 @@
-"""Settings: file locations, LLM providers and API keys."""
+"""Settings: file locations, LLM providers, API keys and the search store."""
 import os
 from pathlib import Path
 
@@ -24,6 +24,9 @@ PROVIDERS = {
 }
 DEFAULT_PROVIDER = "gemini"
 
+# Where the search indexes live: "files" (data/bm25_index.json and data/dense_index.npz) or "qdrant"
+SEARCH_BACKENDS = ("files", "qdrant")
+
 
 def read_api_key(name: str, env_file: Path = ENV_FILE) -> str | None:
     """Find a key in the environment variables or in the .env file (lines like NAME=value)."""
@@ -35,3 +38,27 @@ def read_api_key(name: str, env_file: Path = ENV_FILE) -> str | None:
             if separator and key.strip() == name:
                 return value.strip().strip("\"'") or None
     return None
+
+
+def read_setting(name: str, default: str | None = None, env_file: Path = ENV_FILE) -> str | None:
+    """A setting from the environment variables or the .env file, like an API key."""
+    return read_api_key(name, env_file) or default
+
+
+def search_backend() -> str:
+    backend = read_setting("SEARCH_BACKEND", "files").lower()
+    if backend not in SEARCH_BACKENDS:
+        raise ValueError(f"SEARCH_BACKEND must be one of {', '.join(SEARCH_BACKENDS)}, not {backend!r}.")
+    return backend
+
+
+def qdrant_settings() -> dict:
+    """Without QDRANT_URL, Qdrant runs inside Python and keeps its data in QDRANT_PATH (local mode)."""
+    return {
+        "url": read_setting("QDRANT_URL"),
+        "api_key": read_setting("QDRANT_API_KEY"),
+        "path": Path(read_setting("QDRANT_PATH", str(PROJECT_ROOT / "data" / "qdrant"))),
+        "collection": read_setting("QDRANT_COLLECTION", "chunks"),
+        # true: compare the question with every vector (exact); false: Qdrant's faster HNSW index
+        "exact": read_setting("QDRANT_EXACT", "true").lower() not in ("false", "0", "no"),
+    }

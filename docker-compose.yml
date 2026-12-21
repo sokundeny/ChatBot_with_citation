@@ -1,0 +1,20 @@
+# Qdrant server for the search indexes (BM25 and dense). Start it from the project folder:
+#     docker compose up -d
+# Then set SEARCH_BACKEND=qdrant and QDRANT_URL=http://127.0.0.1:6333 in .env, and build the index:
+#     python scripts/index_qdrant.py --build
+# Dashboard: http://localhost:6333/dashboard
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0  # same version as qdrant-client in requirements.txt
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1: only this computer can reach Qdrant. Before opening it to a network, set an API key.
+      - "127.0.0.1:6333:6333"  # HTTP API and dashboard
+    volumes:
+      - qdrant_storage:/qdrant/storage  # the index survives restarts and `docker compose down`
+    # To require a key, add QDRANT_API_KEY=... to .env and uncomment these lines:
+    # environment:
+    #   QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+
+volumes:
+  qdrant_storage:

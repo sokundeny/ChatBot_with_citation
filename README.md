@@ -83,23 +83,30 @@ scripts/
   index_tfidf.py                      # TF-IDF index and search
   index_bm25.py                       # BM25 index and search
   index_dense.py                      # Dense (embedding) index and search
+  index_qdrant.py                     # BM25 and dense index in Qdrant
+  evaluate.py                         # Measure how well each search finds the right passage
 backend/app/
   main.py                             # Web server (FastAPI)
   config.py                           # File locations, LLM providers, API keys
   schemas.py                          # What the page may send to the API
   api/routes.py                       # /api/chat, /api/search and /api/providers
   services/hybrid_search.py           # BM25 and dense search combined
+  services/qdrant_search.py           # The same hybrid search, with the indexes in Qdrant
   services/chatbot.py                 # Prompt, chat history and citation check
   services/llm.py                     # Gemini and Groq through LangChain
 frontend/                             # Chatbot page (Vue)
 tests/                                # Automatic tests
+eval/questions.jsonl                  # Test questions, each with the chunk that answers it
+eval/results/                         # One JSON file per evaluation run
 data/
   physics-quant-ph.jsonl               # Saved papers: one JSON object per line
   physics-quant-ph.progress.json       # Resume progress and processing counts
   physics-quant-ph.chunks.jsonl        # Chunks made by preprocess.py
   bm25_index.json                      # BM25 index and citation metadata
   dense_index.npz                      # Chunk vectors and citation metadata
+  qdrant/                              # Qdrant local mode, only when QDRANT_URL is empty
 requirements.txt                      # Python dependencies
+docker-compose.yml                    # Qdrant server
 ```
 
 The `data` directory is created automatically and excluded from Git.
@@ -178,6 +185,96 @@ python -m app.services.hybrid_search --query "how does noise destroy entanglemen
 
 Build both indexes from the same chunks file. `--bm25-weight` and `--dense-weight` make one
 search count more than the other; 0 turns it off.
+
+## Qdrant (search store)
+
+The indexes can live in [Qdrant](https://qdrant.tech) instead of the two index files. Each chunk is stored
+once, with its embedding, its BM25 word weights and its citation details. Search results are the same as
+with the files: the comparison on 20 questions gave the same chunks in the same order for BM25, dense and
+hybrid search.
+
+Our own BM25 method stays: `index_qdrant.py` computes each word's weight in each chunk with `k1`, `b` and the
+average chunk length, and the question's word counts with the same `tokenize`. Qdrant computes IDF with the
+same formula and adds up the scores. Dense search uses the same embedding model.
+
+Start the Qdrant server with [Docker](https://www.docker.com/products/docker-desktop/), then copy the
+indexes into it (about 2 minutes; the vectors of `data/dense_index.npz` are reused, not embedded again):
+
+```powershell
+docker compose up -d
+python scripts/index_qdrant.py --build
+python scripts/index_qdrant.py --query "how does noise destroy entanglement?"
+```
+
+Then set these lines in `.env` and restart the server:
+
+```text
+SEARCH_BACKEND=qdrant
+QDRANT_URL=http://127.0.0.1:6333
+```
+
+Use `127.0.0.1`, not `localhost`: on Windows every request to `localhost` waits about 2 seconds first. The
+program changes `localhost` itself. Without `QDRANT_URL`, Qdrant runs inside Python and keeps its data in
+`data/qdrant`, which is fine for trying it out but not for a real deployment. The Qdrant dashboard is at
+<http://127.0.0.1:6333/dashboard>. Data stays in a Docker volume after `docker compose down`;
+`docker compose down -v` deletes it.
+
+To add new papers without rebuilding, make their chunks with `preprocess.py` into a new file and run
+`python scripts/index_qdrant.py --add data/new.chunks.jsonl`. A chunk with the same `chunk_id` is replaced.
+The average chunk length saved at `--build` is kept, so run `--build` again after adding many papers.
+
+`QDRANT_EXACT=true` (default) compares the question with every vector, like `index_dense.py`. Set it to
+`false` for large collections: Qdrant then uses its faster approximate index (HNSW), which can miss a close
+chunk now and then. The port is only open to this computer; set `QDRANT_API_KEY` before opening it to a
+network (see `docker-compose.yml`).
+
+## Evaluation
+
+`eval/questions.jsonl` holds 56 test questions. Each was written for one chunk of a different paper, so that
+chunk is the right answer. 32 are **keyword** questions that use the paper's own terms; 24 are **paraphrase**
+questions that say the same thing in other words. `scripts/evaluate.py` searches every question and reports:
+
+| Metric | Meaning |
+| --- | --- |
+| Hit@k | Share of questions whose chunk is in the top k results; the chatbot reads the top 6 |
+| MRR@10 | Average of 1 / rank of the chunk (0 when it is not in the top 10) |
+| nDCG@10 | Like MRR, but a lower rank loses less: 1 / log2(rank + 1) |
+| Paper@k | Share of questions with any chunk of the right paper in the top k |
+
+```powershell
+python scripts/index_tfidf.py --build         # once: TF-IDF is compared too, but the chatbot does not use it
+python scripts/evaluate.py                    # indexes from the files
+python scripts/evaluate.py --backend qdrant   # indexes in Qdrant: the same numbers
+```
+
+Every run is saved to `eval/results/`, named by date, time and backend, e.g.
+`eval/results/2026-12-22_153012_files.json`. It holds the metrics of each method for all, keyword and
+paraphrase questions, the time per question, the Git commit used (`+changes` when files were edited since),
+and the rank of the right chunk and paper for every question, so runs can be compared after a change.
+`--output FILE` saves elsewhere; `--no-save` only prints.
+
+Results on 13,991 chunks (355 papers), the same for the files and Qdrant:
+
+| Method | Hit@1 | Hit@6 | Hit@10 | MRR@10 | Paper@6 | Hit@6 keyword | Hit@6 paraphrase |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TF-IDF | 0.286 | 0.500 | 0.536 | 0.359 | 0.946 | 0.594 | 0.375 |
+| BM25 | 0.286 | 0.571 | 0.607 | 0.394 | 0.946 | 0.719 | 0.375 |
+| Dense | 0.393 | 0.643 | 0.786 | 0.508 | 0.964 | 0.781 | 0.458 |
+| Hybrid | 0.393 | 0.643 | 0.750 | 0.494 | 0.982 | 0.781 | 0.458 |
+
+What this shows:
+
+- BM25 beats TF-IDF, mainly on keyword questions (Hit@6 0.719 against 0.594), probably because its
+  term saturation and length normalization suit chunks of different lengths better than cosine similarity. Both are equal on paraphrase
+  questions, because neither can match different words.
+- Dense search beats both, most of all for paraphrase questions, where the words differ from the paper.
+- Hybrid search is about as good as dense search alone: it ranked the right chunk higher on 13 questions and
+  lower on 14. It finds the right paper most often (Paper@6 0.982).
+- The right paper is almost always found, but the exact chunk only about 2 times in 3. Another chunk of the
+  same paper may also answer the question, so Hit@k is a strict measure.
+- 56 questions is a small set: one question is 1.8 percentage points, so small differences are not reliable.
+  The questions were written after reading the chunks, so they may share more words with them than real
+  users' questions would. Add more questions, ideally from real users, before tuning the search.
 
 ## Chatbot
 

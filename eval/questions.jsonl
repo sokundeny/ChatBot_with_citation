@@ -1,0 +1,56 @@
+{"id": "q00", "type": "keyword", "question": "integral form of the eigenequation for the stability of Bose-Einstein condensate stationary states", "chunk_id": "arxiv:0704.3926#15", "paper_id": "arxiv:0704.3926"}
+{"id": "q01", "type": "keyword", "question": "gooseberry bush analogy and conditional probabilities in quantum engineering", "chunk_id": "arxiv:0704.0420#23", "paper_id": "arxiv:0704.0420"}
+{"id": "q02", "type": "paraphrase", "question": "How can the fluctuations of a superconducting junction's signal reveal properties of two-level defects?", "chunk_id": "arxiv:0705.1380#16", "paper_id": "arxiv:0705.1380"}
+{"id": "q03", "type": "keyword", "question": "When is a density matrix with positive partial transpose an extreme point?", "chunk_id": "arxiv:0704.3348#10", "paper_id": "arxiv:0704.3348"}
+{"id": "q04", "type": "keyword", "question": "weak additivity of unital channels with direct sum constructions", "chunk_id": "arxiv:0704.1092#16", "paper_id": "arxiv:0704.1092"}
+{"id": "q05", "type": "paraphrase", "question": "What is the probability that a photon detection heralds the linking of two pairs of atom clouds?", "chunk_id": "arxiv:0704.2246#20", "paper_id": "arxiv:0704.2246"}
+{"id": "q06", "type": "keyword", "question": "homodyne detection efficiency and error probability when filtering coherent states", "chunk_id": "arxiv:0704.1918#16", "paper_id": "arxiv:0704.1918"}
+{"id": "q07", "type": "paraphrase", "question": "Has an interaction among four particles been simulated experimentally on a spin-based quantum processor?", "chunk_id": "arxiv:0704.1181#0", "paper_id": "arxiv:0704.1181"}
+{"id": "q08", "type": "keyword", "question": "maximal entanglement fidelity equals concurrence for a Bell state", "chunk_id": "arxiv:0704.2973#15", "paper_id": "arxiv:0704.2973"}
+{"id": "q09", "type": "paraphrase", "question": "Can a quantum state travel between connected optical resonators on its own without lasers steering it?", "chunk_id": "arxiv:0704.0984#16", "paper_id": "arxiv:0704.0984"}
+{"id": "q10", "type": "keyword", "question": "quantum Zeno effect in decoherent histories and the arrival time problem", "chunk_id": "arxiv:0704.1551#0", "paper_id": "arxiv:0704.1551"}
+{"id": "q11", "type": "paraphrase", "question": "Why do modes near the edges of the band become confined in disordered arrays of waveguides?", "chunk_id": "arxiv:0704.3788#6", "paper_id": "arxiv:0704.3788"}
+{"id": "q12", "type": "keyword", "question": "Ehrenfest theorem momentum expectation value harmonic oscillator", "chunk_id": "arxiv:0704.0373#58", "paper_id": "arxiv:0704.0373"}
+{"id": "q13", "type": "paraphrase", "question": "How does incoming light interact with electrons in a molecule-based ultrafast optical switching device?", "chunk_id": "arxiv:0705.1219#15", "paper_id": "arxiv:0705.1219"}
+{"id": "q14", "type": "keyword", "question": "Stirling and Bell numbers in the normal ordering of boson operators", "chunk_id": "arxiv:0704.3116#21", "paper_id": "arxiv:0704.3116"}
+{"id": "q15", "type": "keyword", "question": "Wigner functions and marginal probabilities of Landau levels", "chunk_id": "arxiv:0704.3699#6", "paper_id": "arxiv:0704.3699"}
+{"id": "q16", "type": "paraphrase", "question": "Why do energy densities blow up near an ideal metal surface, and what happens for real metals?", "chunk_id": "arxiv:0704.1898#27", "paper_id": "arxiv:0704.1898"}
+{"id": "q17", "type": "keyword", "question": "fidelity of the three-photon GHZ state in the photonic Shor algorithm demonstration", "chunk_id": "arxiv:0705.1684#10", "paper_id": "arxiv:0705.1684"}
+{"id": "q18", "type": "paraphrase", "question": "How was the length of the frequency-doubling resonator stabilised in the squeezed light experiment?", "chunk_id": "arxiv:0704.3796#25", "paper_id": "arxiv:0704.3796"}
+{"id": "q19", "type": "keyword", "question": "electrostatic qubit in coupled quantum dots near a single electron transistor", "chunk_id": "arxiv:0704.0194#3", "paper_id": "arxiv:0704.0194"}
+{"id": "q20", "type": "keyword", "question": "quantum X-waves as an entangled superposition of coherent state modes", "chunk_id": "arxiv:0704.0442#13", "paper_id": "arxiv:0704.0442"}
+{"id": "q21", "type": "paraphrase", "question": "How is a randomly chosen collection of optical elements described when polarized light passes through it?", "chunk_id": "arxiv:0704.0147#10", "paper_id": "arxiv:0704.0147"}
+{"id": "q22", "type": "keyword", "question": "quantum dispersion and timing jitter of solitons", "chunk_id": "arxiv:0704.0663#44", "paper_id": "arxiv:0704.0663"}
+{"id": "q23", "type": "paraphrase", "question": "How was a one-gram mirror cooled to millikelvin temperatures using light pressure?", "chunk_id": "arxiv:0705.1018#0", "paper_id": "arxiv:0705.1018"}
+{"id": "q24", "type": "keyword", "question": "Dirac oscillator called the Moshinsky-Szczepaniak oscillator", "chunk_id": "arxiv:0704.3362#1", "paper_id": "arxiv:0704.3362"}
+{"id": "q25", "type": "keyword", "question": "Hubbard-Holstein model with Bogoliubov excitations for polarons in optical lattices", "chunk_id": "arxiv:0704.2757#8", "paper_id": "arxiv:0704.2757"}
+{"id": "q26", "type": "paraphrase", "question": "Can a strong magnetic field keep a chain of spins genuinely many-party entangled at any finite temperature?", "chunk_id": "arxiv:0704.1368#42", "paper_id": "arxiv:0704.1368"}
+{"id": "q27", "type": "keyword", "question": "entanglement cost equals the regularized entanglement of formation", "chunk_id": "arxiv:0704.1957#3", "paper_id": "arxiv:0704.1957"}
+{"id": "q28", "type": "paraphrase", "question": "How can photons from completely independent sources be entangled without synchronizing pulsed lasers?", "chunk_id": "arxiv:0704.0758#2", "paper_id": "arxiv:0704.0758"}
+{"id": "q29", "type": "keyword", "question": "heating rate of ions in microtrap arrays for scalable quantum information processing", "chunk_id": "arxiv:0705.0109#1", "paper_id": "arxiv:0705.0109"}
+{"id": "q30", "type": "paraphrase", "question": "What limits how long microwave photons survive in superconducting resonators?", "chunk_id": "arxiv:0704.3489#22", "paper_id": "arxiv:0704.3489"}
+{"id": "q31", "type": "keyword", "question": "effective dipole moment of the two-photon Raman transition in KRb and RbCs", "chunk_id": "arxiv:0704.2648#12", "paper_id": "arxiv:0704.2648"}
+{"id": "q32", "type": "paraphrase", "question": "How do two parties keep refreshing a shared secret using physical random signals over the internet?", "chunk_id": "arxiv:0704.1484#13", "paper_id": "arxiv:0704.1484"}
+{"id": "q34", "type": "keyword", "question": "Schwinger method propagator for Landau levels with a harmonic oscillator", "chunk_id": "arxiv:0704.1645#37", "paper_id": "arxiv:0704.1645"}
+{"id": "q35", "type": "paraphrase", "question": "How can many photons be put in a superposition of all being in one arm or the other using only beam splitters and measurements?", "chunk_id": "arxiv:0704.0678#22", "paper_id": "arxiv:0704.0678"}
+{"id": "q36", "type": "keyword", "question": "weak nonlinearities give a GHZ state with probability 1/4 for cluster states", "chunk_id": "arxiv:0704.1931#12", "paper_id": "arxiv:0704.1931"}
+{"id": "q37", "type": "keyword", "question": "nonlocality of a single photon with realistic initial states", "chunk_id": "arxiv:0705.0322#0", "paper_id": "arxiv:0705.0322"}
+{"id": "q38", "type": "paraphrase", "question": "How does timing mismatch between pump pulses reduce interference contrast in a photonic two-qubit gate?", "chunk_id": "arxiv:0704.3763#20", "paper_id": "arxiv:0704.3763"}
+{"id": "q40", "type": "keyword", "question": "Nielsen majorization condition and separable operations with Schmidt coefficients", "chunk_id": "arxiv:0705.0369#4", "paper_id": "arxiv:0705.0369"}
+{"id": "q41", "type": "paraphrase", "question": "How can geometric phase gates be built in a protected subspace created by engineered dissipation?", "chunk_id": "arxiv:0704.0482#14", "paper_id": "arxiv:0704.0482"}
+{"id": "q43", "type": "keyword", "question": "two-photon absorption with broadband down-converted light in rubidium", "chunk_id": "arxiv:0704.2859#56", "paper_id": "arxiv:0704.2859"}
+{"id": "q44", "type": "paraphrase", "question": "How can optical forces trap and cool a mirror close to its lowest energy state?", "chunk_id": "arxiv:0704.2425#18", "paper_id": "arxiv:0704.2425"}
+{"id": "q45", "type": "keyword", "question": "transport of a single atom qubit in optical tweezers without motional heating", "chunk_id": "arxiv:0705.0312#5", "paper_id": "arxiv:0705.0312"}
+{"id": "q46", "type": "paraphrase", "question": "What happens to the accelerating part of a kicked cold-atom cloud when the atoms interact with each other?", "chunk_id": "arxiv:0704.1382#6", "paper_id": "arxiv:0704.1382"}
+{"id": "q47", "type": "keyword", "question": "measurement collapse versus many worlds and relative state as unitary evolution", "chunk_id": "arxiv:0704.1087#23", "paper_id": "arxiv:0704.1087"}
+{"id": "q48", "type": "keyword", "question": "analytic solution of the one-dimensional quantum walk with Chebyshev polynomials", "chunk_id": "arxiv:0705.0077#11", "paper_id": "arxiv:0705.0077"}
+{"id": "q49", "type": "paraphrase", "question": "How does entanglement between two three-level systems decay when coupled to a spin chain near its phase transition?", "chunk_id": "arxiv:0704.1172#32", "paper_id": "arxiv:0704.1172"}
+{"id": "q50", "type": "keyword", "question": "survival probability under continuous monitoring with a master equation", "chunk_id": "arxiv:0704.1605#4", "paper_id": "arxiv:0704.1605"}
+{"id": "q52", "type": "paraphrase", "question": "Can bidders cheat a quantum version of a combinatorial auction by changing their starting amplitudes?", "chunk_id": "arxiv:0704.0800#74", "paper_id": "arxiv:0704.0800"}
+{"id": "q53", "type": "paraphrase", "question": "Does measuring the position of a trapped particle with feedback cool it to its ground state?", "chunk_id": "arxiv:0704.2097#0", "paper_id": "arxiv:0704.2097"}
+{"id": "q54", "type": "keyword", "question": "derivative of the Dirac delta function as a transparent potential", "chunk_id": "arxiv:0705.0376#30", "paper_id": "arxiv:0705.0376"}
+{"id": "q55", "type": "keyword", "question": "revival-collapse of quadrature squeezing in the multiphoton Jaynes-Cummings model with binomial states", "chunk_id": "arxiv:0704.2347#25", "paper_id": "arxiv:0704.2347"}
+{"id": "q56", "type": "paraphrase", "question": "How can a central spin coupled to many others route quantum information between nodes of a network?", "chunk_id": "arxiv:0705.1560#13", "paper_id": "arxiv:0705.1560"}
+{"id": "q57", "type": "keyword", "question": "separability of bipartite pure states in infinite dimensional Hilbert spaces", "chunk_id": "arxiv:0704.0969#6", "paper_id": "arxiv:0704.0969"}
+{"id": "q58", "type": "paraphrase", "question": "How can light stored in atoms be split or mixed by switching off the control lasers?", "chunk_id": "arxiv:0704.2932#6", "paper_id": "arxiv:0704.2932"}
+{"id": "q59", "type": "keyword", "question": "no-broadcasting theorem from the monotonicity of relative entropy", "chunk_id": "arxiv:0704.1754#7", "paper_id": "arxiv:0704.1754"}
