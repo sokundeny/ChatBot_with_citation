@@ -179,6 +179,18 @@ python -m app.services.hybrid_search --query "how does noise destroy entanglemen
 Build both indexes from the same chunks file. `--bm25-weight` and `--dense-weight` make one
 search count more than the other; 0 turns it off.
 
+## Evaluation
+
+`scripts/evaluate.py` compares TF-IDF, BM25, dense and hybrid search on the 56 questions in
+`eval/questions.jsonl`; `scripts/compare_methods.py` checks whether the differences are larger than chance.
+Method, results and discussion are in [reports/evaluation.md](reports/evaluation.md).
+
+```powershell
+python scripts/index_tfidf.py --build    # once; the chatbot itself does not use TF-IDF
+python scripts/evaluate.py               # saves a file in reports/results
+python scripts/compare_methods.py        # reads the newest one
+```
+
 ## Chatbot
 
 The chatbot gives the best passages from hybrid search to an LLM, which answers using only
